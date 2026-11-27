@@ -33,7 +33,14 @@ watch([mode, hardmode, displayMode, layoutDirection, soundEnabled, hintsEnabled,
 const modes: { value: Mode; label: string }[] = [
   { value: 'casual', label: 'Casual' },
   { value: 'timeTrial', label: 'Time Trial' },
+  { value: 'training', label: 'Training' },
 ];
+
+const isTraining = computed(() => mode.value === 'training');
+const effectiveHardmode = computed(() => !isTraining.value && hardmode.value);
+const effectiveSound = computed(() => !isTraining.value && soundEnabled.value);
+const effectiveHints = computed(() => !isTraining.value && hintsEnabled.value);
+const effectiveDisplayMode = computed<DisplayMode>(() => (isTraining.value ? 'both' : displayMode.value));
 
 const displayModes: { value: DisplayMode; label: string }[] = [
   { value: 'both', label: 'Bild + Name' },
@@ -55,12 +62,13 @@ const generations: { sel: Selection; label: string }[] = [
 ];
 
 function bestFor(sel: Selection) {
-  return getHighscore(highscoreKey(sel, mode.value, hardmode.value, fuzzyEnabled.value));
+  return getHighscore(highscoreKey(sel, mode.value, effectiveHardmode.value, fuzzyEnabled.value));
 }
 
 function formatBest(sel: Selection): string | null {
   const best = bestFor(sel);
   if (!best) return null;
+  if (best.outcome === 'completed' && best.timeMs === undefined) return 'Completed';
   if (best.outcome === 'completed' && best.timeMs !== undefined) {
     const totalSeconds = Math.floor(best.timeMs / 1000);
     const m = Math.floor(totalSeconds / 60);
@@ -76,11 +84,11 @@ function start(sel: Selection) {
   store.selectAndStart(
     sel,
     mode.value,
-    hardmode.value,
-    displayMode.value,
+    effectiveHardmode.value,
+    effectiveDisplayMode.value,
     layoutDirection.value,
-    soundEnabled.value,
-    hintsEnabled.value,
+    effectiveSound.value,
+    effectiveHints.value,
     fuzzyEnabled.value
   );
 }
@@ -120,17 +128,17 @@ function start(sel: Selection) {
       </div>
 
       <div class="options">
-        <label class="checkbox-option">
+        <label v-if="!isTraining" class="checkbox-option">
           <input type="checkbox" v-model="hardmode" />
           Hardmode
         </label>
 
-        <label class="checkbox-option">
+        <label v-if="!isTraining" class="checkbox-option">
           <input type="checkbox" v-model="soundEnabled" />
           Sound
         </label>
 
-        <label class="checkbox-option">
+        <label v-if="!isTraining" class="checkbox-option">
           <input type="checkbox" v-model="hintsEnabled" />
           Hints
         </label>
@@ -141,7 +149,7 @@ function start(sel: Selection) {
         </label>
       </div>
 
-      <div class="segmented">
+      <div v-if="!isTraining" class="segmented">
         <button
           v-for="dm in displayModes"
           :key="dm.value"

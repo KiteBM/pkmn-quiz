@@ -121,6 +121,7 @@ function handleHint(id: number) {
         <IconButton label="Zurück" @click="handleBack">←</IconButton>
         <IconButton label="Zurücksetzen" @click="handleReset">⟳</IconButton>
         <IconButton
+          v-if="store.mode !== 'training'"
           :label="store.timer.isPaused ? 'Fortsetzen' : 'Pausieren'"
           :disabled="!!store.result"
           @click="togglePause"
@@ -133,7 +134,7 @@ function handleHint(id: number) {
         >🏳️</IconButton>
         <div class="spacer" />
         <span class="progress">{{ store.solvedCount }} / {{ store.total }}</span>
-        <TimerDisplay :kind="store.timer.kind" :elapsed-ms="store.timer.elapsedMs" :limit-ms="store.timer.limitMs" />
+        <TimerDisplay v-if="store.mode !== 'training'" :kind="store.timer.kind" :elapsed-ms="store.timer.elapsedMs" :limit-ms="store.timer.limitMs" />
       </div>
 
       <input

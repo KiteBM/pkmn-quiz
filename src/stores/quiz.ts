@@ -172,17 +172,19 @@ export const useQuizStore = defineStore('quiz', () => {
   function checkCompletion() {
     if (solvedIds.value.size === entries.value.length && !result.value) {
       timer.isRunning = false;
+      const isTraining = mode.value === 'training';
+      const timeMs = isTraining ? undefined : timer.elapsedMs;
       const isNewBest = saveIfBetter(currentHighscoreKey.value, {
         outcome: 'completed',
-        timeMs: timer.elapsedMs,
+        timeMs,
         total: total.value,
       });
       result.value = {
         status: 'completed',
-        timeMs: timer.elapsedMs,
+        timeMs,
         solvedCount: solvedIds.value.size,
         total: total.value,
-        isNewBest,
+        isNewBest: isNewBest && !isTraining,
       };
     }
   }
