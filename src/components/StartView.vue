@@ -130,21 +130,25 @@ function start(sel: Selection) {
       <div class="options">
         <label v-if="!isTraining" class="checkbox-option">
           <input type="checkbox" v-model="hardmode" />
+          <span class="switch" aria-hidden="true"></span>
           Hardmode
         </label>
 
         <label v-if="!isTraining" class="checkbox-option">
           <input type="checkbox" v-model="soundEnabled" />
+          <span class="switch" aria-hidden="true"></span>
           Sound
         </label>
 
         <label v-if="!isTraining" class="checkbox-option">
           <input type="checkbox" v-model="hintsEnabled" />
+          <span class="switch" aria-hidden="true"></span>
           Hints
         </label>
 
         <label class="checkbox-option">
           <input type="checkbox" v-model="fuzzyEnabled" />
+          <span class="switch" aria-hidden="true"></span>
           Tippfehler
         </label>
       </div>
@@ -214,7 +218,53 @@ h1 {
 .checkbox-option {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #d0d0d8;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+
+.checkbox-option input:checked + .switch {
+  background: #3fa35c;
+}
+
+.checkbox-option input:checked + .switch::after {
+  transform: translateX(16px);
+}
+
+.checkbox-option input:focus-visible + .switch {
+  outline: 2px solid #1a1a1a;
+  outline-offset: 2px;
 }
 
 .segmented {
