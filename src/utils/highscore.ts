@@ -2,7 +2,7 @@ import type { Mode } from '../types';
 import type { Selection } from './generations';
 import { selectionKey } from './generations';
 
-export type Outcome = 'completed' | 'timedOut' | 'gaveUp';
+export type Outcome = 'completed' | 'timedOut' | 'gaveUp' | 'finished';
 
 export interface HighscoreEntry {
   outcome: Outcome;

@@ -41,6 +41,8 @@ export const useQuizStore = defineStore('quiz', () => {
   const input = ref('');
   const lastSolvedId = ref<number | null>(null);
   const revealedIds = ref<Set<number>>(new Set());
+  const trainingTargetId = ref<number | null>(null);
+  let trainingQueue: number[] = [];
 
   const timer = reactive<TimerState>({
     kind: 'countup',
@@ -110,7 +112,62 @@ export const useQuizStore = defineStore('quiz', () => {
     timer.isExpired = false;
     timer.isPaused = false;
 
+    startTrainingRun();
+
     screen.value = 'quiz';
+  }
+
+  function startTrainingRun() {
+    trainingQueue = [];
+    trainingTargetId.value = null;
+    if (mode.value !== 'training') return;
+
+    const ids = entries.value.map((e) => e.id);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    trainingQueue = ids;
+    advanceTraining();
+  }
+
+  function advanceTraining() {
+    if (result.value) {
+      trainingTargetId.value = null;
+      return;
+    }
+    const next = trainingQueue.shift();
+    if (next === undefined) {
+      trainingTargetId.value = null;
+      finishTraining();
+    } else {
+      trainingTargetId.value = next;
+    }
+  }
+
+  function finishTraining() {
+    if (result.value) return;
+    timer.isRunning = false;
+    const isNewBest = saveIfBetter(currentHighscoreKey.value, {
+      outcome: 'finished',
+      solvedCount: solvedIds.value.size,
+      total: total.value,
+    });
+    result.value = {
+      status: 'finished',
+      solvedCount: solvedIds.value.size,
+      total: total.value,
+      isNewBest,
+    };
+  }
+
+  function skipTraining() {
+    const id = trainingTargetId.value;
+    if (id === null || result.value || timer.isPaused) return;
+    revealedIds.value.add(id);
+    lastSolvedId.value = id;
+    input.value = '';
+    advanceTraining();
   }
 
   function solve(id: number) {
@@ -127,6 +184,21 @@ export const useQuizStore = defineStore('quiz', () => {
     if (timer.isExpired || timer.isPaused || result.value) return;
     const norm = normalizeName(raw);
     if (norm === '') return;
+
+    if (mode.value === 'training') {
+      const target = entries.value.find((e) => e.id === trainingTargetId.value);
+      if (!target) return;
+      const targetNorms = [normalizeName(target.nameEn), normalizeName(target.nameDe)];
+      const matched =
+        targetNorms.includes(norm) ||
+        (fuzzyEnabled.value && targetNorms.some((t) => isFuzzyMatch(norm, t)));
+      if (matched) {
+        solve(target.id);
+        input.value = '';
+        advanceTraining();
+      }
+      return;
+    }
 
     if (hardmode.value) {
       const target = entries.value[nextExpectedIndex.value];
@@ -218,6 +290,7 @@ export const useQuizStore = defineStore('quiz', () => {
     if (result.value) return;
     timer.isRunning = false;
     timer.isPaused = false;
+    trainingTargetId.value = null;
     for (const entry of entries.value) {
       if (!solvedIds.value.has(entry.id)) {
         revealedIds.value.add(entry.id);
@@ -248,6 +321,7 @@ export const useQuizStore = defineStore('quiz', () => {
     timer.isRunning = false;
     timer.isExpired = false;
     timer.isPaused = false;
+    startTrainingRun();
   }
 
   function backToStart() {
@@ -283,5 +357,7 @@ export const useQuizStore = defineStore('quiz', () => {
     expireTimeTrial,
     revealAnswers,
     giveUp,
+    trainingTargetId,
+    skipTraining,
   };
 });

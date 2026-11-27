@@ -22,6 +22,7 @@ function formatTime(ms: number): string {
 const title = computed(() => {
   if (props.result.status === 'completed') return 'Geschafft!';
   if (props.result.status === 'gaveUp') return 'Aufgegeben';
+  if (props.result.status === 'finished') return 'Durchlauf beendet';
   return 'Zeit abgelaufen';
 });
 </script>

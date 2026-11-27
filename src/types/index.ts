@@ -1,6 +1,6 @@
 export type Mode = 'casual' | 'timeTrial' | 'training';
 export type Screen = 'start' | 'quiz';
-export type ResultStatus = 'completed' | 'timedOut' | 'gaveUp';
+export type ResultStatus = 'completed' | 'timedOut' | 'gaveUp' | 'finished';
 export type DisplayMode = 'name' | 'image' | 'both';
 export type LayoutDirection = 'row' | 'column';
 

@@ -109,6 +109,11 @@ function handleGiveUp() {
   store.giveUp();
 }
 
+function handleSkip() {
+  store.skipTraining();
+  focusInput();
+}
+
 function handleHint(id: number) {
   playCry(id);
 }
@@ -137,20 +142,32 @@ function handleHint(id: number) {
         <TimerDisplay v-if="store.mode !== 'training'" :kind="store.timer.kind" :elapsed-ms="store.timer.elapsedMs" :limit-ms="store.timer.limitMs" />
       </div>
 
-      <input
-        ref="inputEl"
-        class="guess-input"
-        type="text"
-        :value="store.result?.status === 'gaveUp' ? 'Aufgegeben' : store.input"
-        :readonly="store.result?.status === 'gaveUp'"
-        :disabled="store.timer.isExpired || store.timer.isPaused || (!!store.result && store.result.status !== 'gaveUp')"
-        :placeholder="store.timer.isPaused ? 'Pausiert…' : 'Pokémon eingeben…'"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-        @input="onInput"
-      />
+      <div class="input-row">
+        <input
+          ref="inputEl"
+          class="guess-input"
+          type="text"
+          :value="store.result?.status === 'gaveUp' ? 'Aufgegeben' : store.input"
+          :readonly="store.result?.status === 'gaveUp'"
+          :disabled="store.timer.isExpired || store.timer.isPaused || (!!store.result && store.result.status !== 'gaveUp')"
+          :placeholder="store.timer.isPaused ? 'Pausiert…' : 'Pokémon eingeben…'"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          @input="onInput"
+        />
+
+        <template v-if="store.mode === 'training' && store.trainingTargetId !== null">
+          <img
+            :key="store.trainingTargetId"
+            class="training-sprite"
+            :src="`/sprites/${store.trainingTargetId}.png`"
+            alt="Gesuchtes Pokémon"
+          />
+          <button type="button" class="skip-button" @click="handleSkip">Skip</button>
+        </template>
+      </div>
     </div>
 
     <div class="grid-scroll">
@@ -214,6 +231,39 @@ function handleHint(id: number) {
 .progress {
   color: #666;
   font-variant-numeric: tabular-nums;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.input-row .guess-input {
+  flex: 1;
+}
+
+.training-sprite {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid #d0d0d8;
+  border-radius: 8px;
+}
+
+.skip-button {
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid #d0d0d8;
+  background: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.skip-button:hover {
+  background: #eee;
 }
 
 .guess-input {
