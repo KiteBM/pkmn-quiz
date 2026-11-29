@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import type { Mode } from '../types';
 import type { Selection } from './generations';
 import { selectionKey } from './generations';
@@ -14,7 +15,30 @@ export interface HighscoreEntry {
 
 export type HighscoreMap = Record<string, HighscoreEntry>;
 
-const STORAGE_KEY = 'pokequiz:highscores';
+const GUEST_STORAGE_KEY = 'pokequiz:highscores';
+
+// Guests use the plain key; every account gets its own local cache so scores of
+// different accounts never mix on a shared device.
+let activeUserId: string | null = null;
+
+// Bumped on every change so templates that call getHighscore() re-render.
+const version = ref(0);
+
+type SaveListener = (userId: string, key: string, entry: HighscoreEntry) => void;
+let saveListener: SaveListener | null = null;
+
+export function setSaveListener(listener: SaveListener | null): void {
+  saveListener = listener;
+}
+
+export function setHighscoreScope(userId: string | null): void {
+  activeUserId = userId;
+  version.value++;
+}
+
+function storageKeyFor(userId: string | null): string {
+  return userId ? `${GUEST_STORAGE_KEY}:${userId}` : GUEST_STORAGE_KEY;
+}
 
 export function highscoreKey(
   selection: Selection,
@@ -31,9 +55,10 @@ function migrateKey(key: string): string {
   return key.split(':').length === 3 ? `${key}:exact` : key;
 }
 
-function loadAll(): HighscoreMap {
+export function loadMap(userId: string | null): HighscoreMap {
+  const storageKey = storageKeyFor(userId);
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as HighscoreMap;
 
@@ -47,23 +72,25 @@ function loadAll(): HighscoreMap {
       }
     }
 
-    if (didMigrate) saveAll(migrated);
+    if (didMigrate) saveMap(userId, migrated);
     return migrated;
   } catch {
     return {};
   }
 }
 
-function saveAll(map: HighscoreMap): void {
+export function saveMap(userId: string | null, map: HighscoreMap): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    localStorage.setItem(storageKeyFor(userId), JSON.stringify(map));
   } catch {
     // localStorage unavailable (private mode, quota, etc.) — highscores just won't persist
   }
+  version.value++;
 }
 
 export function getHighscore(key: string): HighscoreEntry | undefined {
-  return loadAll()[key];
+  void version.value; // reactive dependency
+  return loadMap(activeUserId)[key];
 }
 
 export function isBetter(candidate: HighscoreEntry, current?: HighscoreEntry): boolean {
@@ -80,12 +107,13 @@ export function saveIfBetter(
   key: string,
   candidate: Omit<HighscoreEntry, 'achievedAt'>
 ): boolean {
-  const all = loadAll();
+  const all = loadMap(activeUserId);
   const current = all[key];
   const entry: HighscoreEntry = { ...candidate, achievedAt: new Date().toISOString() };
   if (isBetter(entry, current)) {
     all[key] = entry;
-    saveAll(all);
+    saveMap(activeUserId, all);
+    if (activeUserId && saveListener) saveListener(activeUserId, key, entry);
     return true;
   }
   return false;
