@@ -43,8 +43,14 @@ function fromRow(row: HighscoreRow): HighscoreEntry {
 
 // Push a freshly saved highscore to the server. Failures are ignored on purpose:
 // the local copy stays, and the next login/app start uploads anything missing.
-setSaveListener((userId, key, entry) => {
-  void supabase.from('highscores').upsert(toRow(userId, key, entry));
+// Note: supabase query builders are lazy — the request is only sent once awaited.
+setSaveListener(async (userId, key, entry) => {
+  try {
+    const { error } = await supabase.from('highscores').upsert(toRow(userId, key, entry));
+    if (error) console.warn('Highscore upload failed:', error.message);
+  } catch (err) {
+    console.warn('Highscore upload failed:', err);
+  }
 });
 
 /**

@@ -24,7 +24,7 @@ let activeUserId: string | null = null;
 // Bumped on every change so templates that call getHighscore() re-render.
 const version = ref(0);
 
-type SaveListener = (userId: string, key: string, entry: HighscoreEntry) => void;
+type SaveListener = (userId: string, key: string, entry: HighscoreEntry) => void | Promise<void>;
 let saveListener: SaveListener | null = null;
 
 export function setSaveListener(listener: SaveListener | null): void {
@@ -113,7 +113,7 @@ export function saveIfBetter(
   if (isBetter(entry, current)) {
     all[key] = entry;
     saveMap(activeUserId, all);
-    if (activeUserId && saveListener) saveListener(activeUserId, key, entry);
+    if (activeUserId && saveListener) void saveListener(activeUserId, key, entry);
     return true;
   }
   return false;
