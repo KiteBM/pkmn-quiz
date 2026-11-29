@@ -6,8 +6,14 @@ import type { Mode, DisplayMode, LayoutDirection } from '../types';
 import { highscoreKey, getHighscore } from '../utils/highscore';
 import { loadSettings, saveSettings } from '../utils/settings';
 import IconButton from './IconButton.vue';
+import AuthDialog from './AuthDialog.vue';
+import LeaderboardDialog from './LeaderboardDialog.vue';
+import { useAuthStore } from '../stores/auth';
 
 const store = useQuizStore();
+const auth = useAuthStore();
+const showAuth = ref(false);
+const showLeaderboard = ref(false);
 
 const saved = loadSettings();
 const mode = ref<Mode>(saved.mode);
@@ -96,6 +102,17 @@ function start(sel: Selection) {
 
 <template>
   <div class="start">
+    <div class="account-bar">
+      <button type="button" class="bar-button" @click="showLeaderboard = true">🏆 Bestenliste</button>
+      <template v-if="auth.isLoggedIn">
+        <span class="user-name" :title="auth.syncFailed ? 'Synchronisierung fehlgeschlagen – Punkte sind nur lokal gespeichert' : ''">
+          {{ auth.username }}<span v-if="auth.syncFailed" class="sync-warning"> ⚠</span>
+        </span>
+        <button type="button" class="bar-button" @click="auth.signOut()">Abmelden</button>
+      </template>
+      <button v-else type="button" class="bar-button" @click="showAuth = true">Anmelden</button>
+    </div>
+
     <h1>Pokémon Quiz</h1>
 
     <div class="generations">
@@ -174,6 +191,16 @@ function start(sel: Selection) {
         >{{ layoutDirection === 'row' ? '→' : '↓' }}</IconButton>
       </div>
     </div>
+
+    <AuthDialog v-if="showAuth" @close="showAuth = false" />
+    <LeaderboardDialog
+      v-if="showLeaderboard"
+      :initial-selection="1"
+      :initial-mode="mode"
+      :initial-hardmode="effectiveHardmode"
+      :initial-fuzzy="fuzzyEnabled"
+      @close="showLeaderboard = false"
+    />
   </div>
 </template>
 
@@ -189,6 +216,39 @@ function start(sel: Selection) {
 
 h1 {
   text-align: center;
+}
+
+.account-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: -1rem;
+}
+
+.bar-button {
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid #d0d0d8;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #444;
+}
+
+.bar-button:hover {
+  background: #eee;
+}
+
+.user-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #444;
+}
+
+.sync-warning {
+  color: #c77700;
 }
 
 .settings {

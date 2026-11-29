@@ -12,6 +12,7 @@
     "gen:cries": "tsx scripts/download-cries.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "pinia": "^4.0.3",
     "vue": "^3.5.41"
   },
