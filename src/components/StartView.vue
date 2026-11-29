@@ -8,12 +8,14 @@ import { loadSettings, saveSettings } from '../utils/settings';
 import IconButton from './IconButton.vue';
 import AuthDialog from './AuthDialog.vue';
 import LeaderboardDialog from './LeaderboardDialog.vue';
+import AccountDialog from './AccountDialog.vue';
 import { useAuthStore } from '../stores/auth';
 
 const store = useQuizStore();
 const auth = useAuthStore();
 const showAuth = ref(false);
 const showLeaderboard = ref(false);
+const showAccount = ref(false);
 
 const saved = loadSettings();
 const mode = ref<Mode>(saved.mode);
@@ -108,6 +110,7 @@ function start(sel: Selection) {
         <span class="user-name" :title="auth.syncFailed ? 'Synchronisierung fehlgeschlagen – Punkte sind nur lokal gespeichert' : ''">
           {{ auth.username }}<span v-if="auth.syncFailed" class="sync-warning"> ⚠</span>
         </span>
+        <button type="button" class="bar-button" @click="showAccount = true">Konto</button>
         <button type="button" class="bar-button" @click="auth.signOut()">Abmelden</button>
       </template>
       <button v-else type="button" class="bar-button" @click="showAuth = true">Anmelden</button>
@@ -193,6 +196,7 @@ function start(sel: Selection) {
     </div>
 
     <AuthDialog v-if="showAuth" @close="showAuth = false" />
+    <AccountDialog v-if="showAccount && auth.isLoggedIn" @close="showAccount = false" />
     <LeaderboardDialog
       v-if="showLeaderboard"
       :initial-selection="1"

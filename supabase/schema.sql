@@ -117,3 +117,24 @@ join public.profiles p on p.id = h.user_id;
 grant usage on schema public to anon, authenticated;
 grant select on public.profiles, public.highscores, public.leaderboard to anon, authenticated;
 grant insert, update, delete on public.highscores to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Account deletion: lets a logged-in user delete their own account.
+-- Deleting the auth user cascades to profiles and then to highscores.
+-- ---------------------------------------------------------------------------
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
