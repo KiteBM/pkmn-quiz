@@ -9,20 +9,32 @@ const tab = ref<'login' | 'register'>('login');
 const username = ref('');
 const email = ref('');
 const password = ref('');
+const passwordRepeat = ref('');
 const error = ref<string | null>(null);
 const info = ref<string | null>(null);
 const busy = ref(false);
 
 const isRegister = computed(() => tab.value === 'register');
+const passwordMismatch = computed(
+  () => isRegister.value && passwordRepeat.value !== '' && password.value !== passwordRepeat.value
+);
+const canSubmit = computed(
+  () => !busy.value && (!isRegister.value || (passwordRepeat.value !== '' && password.value === passwordRepeat.value))
+);
 
 function switchTab(next: 'login' | 'register') {
   tab.value = next;
   error.value = null;
   info.value = null;
+  passwordRepeat.value = '';
 }
 
 async function submit() {
   if (busy.value) return;
+  if (isRegister.value && password.value !== passwordRepeat.value) {
+    error.value = 'Die Passwörter stimmen nicht überein.';
+    return;
+  }
   error.value = null;
   info.value = null;
   busy.value = true;
@@ -79,10 +91,22 @@ async function submit() {
         <small v-if="isRegister">Mindestens {{ MIN_PASSWORD_LENGTH }} Zeichen.</small>
       </label>
 
+      <label v-if="isRegister" class="field">
+        <span>Passwort bestätigen</span>
+        <input
+          v-model="passwordRepeat"
+          type="password"
+          autocomplete="new-password"
+          :class="{ invalid: passwordMismatch }"
+          required
+        />
+        <small v-if="passwordMismatch" class="mismatch">Die Passwörter stimmen nicht überein.</small>
+      </label>
+
       <p v-if="error" class="message error" role="alert">{{ error }}</p>
       <p v-if="info" class="message info">{{ info }}</p>
 
-      <button type="submit" class="primary" :disabled="busy">
+      <button type="submit" class="primary" :disabled="!canSubmit">
         {{ busy ? 'Bitte warten…' : isRegister ? 'Konto erstellen' : 'Anmelden' }}
       </button>
       <button type="button" class="link" @click="emit('close')">Als Gast weiterspielen</button>
@@ -155,6 +179,14 @@ async function submit() {
 
 .field small {
   color: #999;
+}
+
+.field input.invalid {
+  border-color: #b3261e;
+}
+
+.field small.mismatch {
+  color: #b3261e;
 }
 
 .message {
