@@ -46,6 +46,7 @@ function fromRow(row: HighscoreRow): HighscoreEntry {
 // Note: supabase query builders are lazy — the request is only sent once awaited.
 setSaveListener(async (userId, key, entry) => {
   try {
+    console.info('[highscores] upload after round:', key);
     const { error } = await supabase.from('highscores').upsert(toRow(userId, key, entry));
     if (error) console.warn('Highscore upload failed:', error.message);
   } catch (err) {
@@ -81,6 +82,7 @@ export async function syncHighscores(userId: string): Promise<boolean> {
   saveMap(userId, merged);
 
   if (uploads.length > 0) {
+    console.info('[highscores] sync upload:', uploads.map((r) => r.key));
     const { error: uploadError } = await supabase.from('highscores').upsert(uploads);
     if (uploadError) return false;
   }
@@ -144,6 +146,7 @@ export async function applyGuestCandidates(userId: string, candidates: GuestCand
   }
   saveMap(userId, account);
   if (rows.length === 0) return true;
+  console.info('[highscores] guest scores accepted, upload:', rows.map((r) => r.key));
   const { error } = await supabase.from('highscores').upsert(rows);
   return !error; // on failure the next sync uploads them
 }

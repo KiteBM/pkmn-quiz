@@ -168,6 +168,7 @@ async function deleteAccount() {
 }
 
 .section {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -258,9 +259,16 @@ async function deleteAccount() {
   cursor: pointer;
 }
 
+.delete-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .row {
   display: flex;
   gap: 0.5rem;
   justify-content: flex-end;
+  margin-top: 0.25rem;
 }
 </style>
