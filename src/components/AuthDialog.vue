@@ -66,8 +66,9 @@ async function submit() {
 </script>
 
 <template>
-  <div class="overlay" @click.self="emit('close')">
+  <div class="overlay">
     <form class="card" @submit.prevent="submit">
+      <button type="button" class="close" aria-label="Schließen" @click="emit('close')">✕</button>
       <div v-if="!isForgot" class="tabs">
         <button type="button" class="tab" :class="{ active: !isRegister }" @click="switchTab('login')">Anmelden</button>
         <button type="button" class="tab" :class="{ active: isRegister }" @click="switchTab('register')">Registrieren</button>
@@ -137,6 +138,7 @@ async function submit() {
 }
 
 .card {
+  position: relative;
   background: #fff;
   border-radius: 12px;
   padding: 1.5rem;
@@ -146,6 +148,23 @@ async function submit() {
   flex-direction: column;
   gap: 1rem;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.75rem;
+  border: none;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0.25rem;
+  cursor: pointer;
+  color: #666;
+}
+
+.close:hover {
+  color: #1a1a1a;
 }
 
 .tabs {

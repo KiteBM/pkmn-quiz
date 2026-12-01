@@ -59,7 +59,7 @@ async function deleteAccount() {
 </script>
 
 <template>
-  <div class="overlay" @click.self="emit('close')">
+  <div class="overlay">
     <div class="card">
       <div class="head">
         <h2>Konto</h2>
