@@ -3,7 +3,14 @@ import { ref, computed } from 'vue';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { setHighscoreScope, clearLocalScores } from '../utils/highscore';
-import { syncHighscores } from '../utils/highscoreSync';
+import {
+  syncHighscores,
+  findGuestCandidates,
+  wasDeclined,
+  rememberDeclined,
+  applyGuestCandidates,
+  type GuestCandidate,
+} from '../utils/highscoreSync';
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{3,20}$/;
 export const MIN_PASSWORD_LENGTH = 8;
@@ -29,6 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
   const syncFailed = ref(false);
   // True after the user followed a password-reset link from an e-mail.
   const recoveryMode = ref(false);
+  // Guest highscores found after login that the user still has to accept or decline.
+  const pendingGuestScores = ref<GuestCandidate[] | null>(null);
 
   const username = computed<string | null>(() => {
     const name = user.value?.user_metadata?.username;
@@ -45,12 +54,37 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = next;
     if (nextId === appliedId) return;
     appliedId = nextId;
+    pendingGuestScores.value = null;
     setHighscoreScope(nextId);
     if (next) {
-      syncFailed.value = !(await syncHighscores(next.id));
+      const ok = await syncHighscores(next.id);
+      syncFailed.value = !ok;
+      // Only ask once the account's data is known and the user is still the same.
+      if (ok && appliedId === next.id) {
+        const candidates = findGuestCandidates(next.id);
+        if (candidates.length > 0 && !wasDeclined(next.id, candidates)) {
+          pendingGuestScores.value = candidates;
+        }
+      }
     } else {
       syncFailed.value = false;
     }
+  }
+
+  async function acceptGuestScores() {
+    const id = user.value?.id;
+    const candidates = pendingGuestScores.value;
+    pendingGuestScores.value = null;
+    if (!id || !candidates) return;
+    const ok = await applyGuestCandidates(id, candidates);
+    syncFailed.value = !ok;
+  }
+
+  function declineGuestScores() {
+    const id = user.value?.id;
+    const candidates = pendingGuestScores.value;
+    pendingGuestScores.value = null;
+    if (id && candidates) rememberDeclined(id, candidates);
   }
 
   async function init() {
@@ -174,6 +208,9 @@ export const useAuthStore = defineStore('auth', () => {
     ready,
     syncFailed,
     recoveryMode,
+    pendingGuestScores,
+    acceptGuestScores,
+    declineGuestScores,
     username,
     isLoggedIn,
     init,
