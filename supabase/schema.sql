@@ -138,3 +138,40 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Never let a highscore get worse: an update only takes effect if the new
+-- result is better (same rules as isBetter() in src/utils/highscore.ts).
+-- Protects against stale devices/tabs uploading an older, worse result.
+-- ---------------------------------------------------------------------------
+create or replace function public.keep_better_highscore()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  new_done boolean := (new.outcome = 'completed');
+  old_done boolean := (old.outcome = 'completed');
+  better boolean;
+begin
+  if new_done and not old_done then
+    better := true;
+  elsif old_done and not new_done then
+    better := false;
+  elsif new_done then
+    better := new.time_ms is not null and old.time_ms is not null and new.time_ms < old.time_ms;
+  else
+    better := new.solved_count > old.solved_count;
+  end if;
+
+  if better then
+    return new;
+  end if;
+  return old; -- keep the existing, better row unchanged
+end;
+$$;
+
+drop trigger if exists highscores_keep_better on public.highscores;
+create trigger highscores_keep_better
+  before update on public.highscores
+  for each row execute function public.keep_better_highscore();
