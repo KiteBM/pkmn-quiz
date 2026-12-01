@@ -5,7 +5,7 @@ import { useAuthStore, MIN_PASSWORD_LENGTH } from '../stores/auth';
 const emit = defineEmits<{ close: [] }>();
 const auth = useAuthStore();
 
-const tab = ref<'login' | 'register'>('login');
+const tab = ref<'login' | 'register' | 'forgot'>('login');
 const username = ref('');
 const email = ref('');
 const password = ref('');
@@ -15,6 +15,7 @@ const info = ref<string | null>(null);
 const busy = ref(false);
 
 const isRegister = computed(() => tab.value === 'register');
+const isForgot = computed(() => tab.value === 'forgot');
 const passwordMismatch = computed(
   () => isRegister.value && passwordRepeat.value !== '' && password.value !== passwordRepeat.value
 );
@@ -22,7 +23,7 @@ const canSubmit = computed(
   () => !busy.value && (!isRegister.value || (passwordRepeat.value !== '' && password.value === passwordRepeat.value))
 );
 
-function switchTab(next: 'login' | 'register') {
+function switchTab(next: 'login' | 'register' | 'forgot') {
   tab.value = next;
   error.value = null;
   info.value = null;
@@ -39,7 +40,11 @@ async function submit() {
   info.value = null;
   busy.value = true;
   try {
-    if (isRegister.value) {
+    if (isForgot.value) {
+      const err = await auth.requestPasswordReset(email.value.trim());
+      if (err) error.value = err;
+      else info.value = 'Falls ein Konto mit dieser E-Mail-Adresse existiert, haben wir dir einen Link zum Zurücksetzen geschickt.';
+    } else if (isRegister.value) {
       const res = await auth.signUp(username.value.trim(), email.value.trim(), password.value);
       if (res.error) {
         error.value = res.error;
@@ -61,12 +66,16 @@ async function submit() {
 </script>
 
 <template>
-  <div class="overlay" @click.self="emit('close')">
+  <div class="overlay">
     <form class="card" @submit.prevent="submit">
-      <div class="tabs">
+      <button type="button" class="close" aria-label="Schließen" @click="emit('close')">✕</button>
+      <div v-if="!isForgot" class="tabs">
         <button type="button" class="tab" :class="{ active: !isRegister }" @click="switchTab('login')">Anmelden</button>
         <button type="button" class="tab" :class="{ active: isRegister }" @click="switchTab('register')">Registrieren</button>
       </div>
+
+      <h2 v-if="isForgot" class="title">Passwort zurücksetzen</h2>
+      <p v-if="isForgot" class="hint">Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegen kannst.</p>
 
       <label v-if="isRegister" class="field">
         <span>Benutzername</span>
@@ -79,7 +88,7 @@ async function submit() {
         <input v-model="email" type="email" autocomplete="email" required />
       </label>
 
-      <label class="field">
+      <label v-if="!isForgot" class="field">
         <span>Passwort</span>
         <input
           v-model="password"
@@ -107,8 +116,10 @@ async function submit() {
       <p v-if="info" class="message info">{{ info }}</p>
 
       <button type="submit" class="primary" :disabled="!canSubmit">
-        {{ busy ? 'Bitte warten…' : isRegister ? 'Konto erstellen' : 'Anmelden' }}
+        {{ busy ? 'Bitte warten…' : isForgot ? 'Link senden' : isRegister ? 'Konto erstellen' : 'Anmelden' }}
       </button>
+      <button v-if="tab === 'login'" type="button" class="link" @click="switchTab('forgot')">Passwort vergessen?</button>
+      <button v-if="isForgot" type="button" class="link" @click="switchTab('login')">Zurück zur Anmeldung</button>
       <button type="button" class="link" @click="emit('close')">Als Gast weiterspielen</button>
     </form>
   </div>
@@ -127,6 +138,7 @@ async function submit() {
 }
 
 .card {
+  position: relative;
   background: #fff;
   border-radius: 12px;
   padding: 1.5rem;
@@ -136,6 +148,23 @@ async function submit() {
   flex-direction: column;
   gap: 1rem;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.75rem;
+  border: none;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0.25rem;
+  cursor: pointer;
+  color: #666;
+}
+
+.close:hover {
+  color: #1a1a1a;
 }
 
 .tabs {
@@ -159,6 +188,18 @@ async function submit() {
   border-color: #1a1a1a;
   color: #fff;
   font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.15rem;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #666;
 }
 
 .field {

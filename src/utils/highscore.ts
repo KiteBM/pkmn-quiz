@@ -88,6 +88,16 @@ export function saveMap(userId: string | null, map: HighscoreMap): void {
   version.value++;
 }
 
+/** Remove the local cache of an account (used after the account was deleted). */
+export function clearLocalScores(userId: string): void {
+  try {
+    localStorage.removeItem(storageKeyFor(userId));
+  } catch {
+    // ignore
+  }
+  version.value++;
+}
+
 export function getHighscore(key: string): HighscoreEntry | undefined {
   void version.value; // reactive dependency
   return loadMap(activeUserId)[key];
